@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="陇原天气通：基于大语言模型的甘肃12月天气智能问答与出行建议系统（课程设计演示，离线可用）">
+<title>陇原天气通 · 甘肃12月天气智能问答与出行建议</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- 图标符号库 -->
+<svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-logo" viewBox="0 0 32 32">
+    <path d="M16 3v26M5.7 9l20.6 14M26.3 9 5.7 23" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M16 7.4 13.6 5M16 7.4 18.4 5M16 24.6 13.6 27M16 24.6 18.4 27M8.2 11.8 5.1 11.5M8.2 11.8 7.3 8.8M23.8 20.2l3.1.3M23.8 20.2l.9 3M23.8 11.8l3.1-.3M23.8 11.8l.9-3M8.2 20.2l-3.1.3M8.2 20.2l-.9 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sun" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="6.4" fill="currentColor"/>
+    <path d="M16 3v3.4M16 25.6V29M3 16h3.4M25.6 16H29M6.8 6.8l2.4 2.4M22.8 22.8l2.4 2.4M25.2 6.8l-2.4 2.4M9.2 22.8l-2.4 2.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-cloud" viewBox="0 0 32 32">
+    <path d="M9.4 24.5h14.2a5.3 5.3 0 0 0 .6-10.56A8 8 0 0 0 8.7 15.1a4.8 4.8 0 0 0 .7 9.4Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-partly" viewBox="0 0 32 32">
+    <circle cx="12" cy="11.5" r="4.6" fill="currentColor" opacity=".9"/>
+    <path d="M12 2.6v2.6M4.8 4.8l1.9 1.9M2.6 12h2.6M19.2 4.8l-1.9 1.9" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+    <path d="M12 25h11a4.4 4.4 0 0 0 .5-8.76A6.7 6.7 0 0 0 10.6 17.3 4 4 0 0 0 12 25Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-overcast" viewBox="0 0 32 32">
+    <path d="M12.4 21.4h13a4.8 4.8 0 0 0 .6-9.56A7.2 7.2 0 0 0 12.1 13.3a4.3 4.3 0 0 0 .3 8.1Z" fill="currentColor" opacity=".55"/>
+    <path d="M7.6 26.6h13.8a5.1 5.1 0 0 0 .6-10.16A7.8 7.8 0 0 0 7.3 17.4a4.7 4.7 0 0 0 .3 9.2Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-snow" viewBox="0 0 32 32">
+    <path d="M9.4 18.2h13.2a4.8 4.8 0 0 0 .6-9.56A7.6 7.6 0 0 0 8.6 9.5a4.4 4.4 0 0 0 .8 8.7Z" fill="currentColor" opacity=".85"/>
+    <g fill="currentColor"><circle cx="10" cy="23.4" r="1.7"/><circle cx="16" cy="27.2" r="1.7"/><circle cx="22" cy="23.4" r="1.7"/></g>
+  </symbol>
+  <symbol id="i-rain" viewBox="0 0 32 32">
+    <path d="M9.4 17.6h13.2a4.8 4.8 0 0 0 .6-9.56A7.6 7.6 0 0 0 8.6 8.9a4.4 4.4 0 0 0 .8 8.7Z" fill="currentColor" opacity=".85"/>
+    <path d="M11 21.6 9.4 26.4M16.4 21.6 14.8 26.4M21.8 21.6 20.2 26.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sleet" viewBox="0 0 32 32">
+    <path d="M9.4 16.6h13.2a4.8 4.8 0 0 0 .6-9.56A7.6 7.6 0 0 0 8.6 7.9a4.4 4.4 0 0 0 .8 8.7Z" fill="currentColor" opacity=".85"/>
+    <path d="M10.4 20.8 9 25.4M15.8 20.8 14.4 25.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="22" cy="23.2" r="1.7" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-wind" viewBox="0 0 32 32">
+    <path d="M4 11h13.4a3.8 3.8 0 1 0-3.2-6M4 17h20a3.6 3.6 0 1 1-3 5.8M4 23h9.4a3.2 3.2 0 1 1-2.7 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 32 32">
+    <path d="M16 4.2 28.4 26H3.6L16 4.2Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M16 12v6.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="16" cy="22.4" r="1.5" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24">
+    <rect x="8.5" y="8.5" width="11" height="11" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M15.5 5.5v-.3a1.7 1.7 0 0 0-1.7-1.7H6a1.7 1.7 0 0 0-1.7 1.7v7.8A1.7 1.7 0 0 0 6 14.7h.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-send" viewBox="0 0 24 24">
+    <path d="M3.4 11.2 20.6 4l-7.2 17.2-2.5-6.9-7.5-3.1Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="m10.9 14.3 4.4-4.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="m5 12.6 4.4 4.4L19 7.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24">
+    <path d="M12 21s6.6-5.6 6.6-11A6.6 6.6 0 0 0 5.4 10c0 5.4 6.6 11 6.6 11Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="12" cy="10" r="2.4" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><use href="#i-logo"></use></svg></span>
+      <div class="brand-text">
+        <strong>陇原天气通</strong>
+        <span>甘肃 12 月天气智能问答与出行建议</span>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="功能导航" id="tabNav">
+      <button class="tab is-active" role="tab" id="tab-btn-board" aria-controls="tab-board" aria-selected="true" data-tab="board">预报看板</button>
+      <button class="tab" role="tab" id="tab-btn-chat" aria-controls="tab-chat" aria-selected="false" data-tab="chat">智能问答</button>
+      <button class="tab" role="tab" id="tab-btn-prompt" aria-controls="tab-prompt" aria-selected="false" data-tab="prompt">提示词设计器</button>
+      <button class="tab" role="tab" id="tab-btn-alerts" aria-controls="tab-alerts" aria-selected="false" data-tab="alerts">预警信息</button>
+      <button class="tab" role="tab" id="tab-btn-tests" aria-controls="tab-tests" aria-selected="false" data-tab="tests">功能测试</button>
+      <button class="tab" role="tab" id="tab-btn-docs" aria-controls="tab-docs" aria-selected="false" data-tab="docs">设计与记录</button>
+    </nav>
+
+    <div class="topbar-meta" id="topbarMeta" title="数据来源与时效">
+      <span class="meta-time">数据快照 2026-12-29 05:30</span>
+      <span class="meta-chip" id="freshChip">时效提示</span>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ 1. 预报看板 ============ -->
+  <section class="panel is-active" id="tab-board" role="tabpanel" aria-labelledby="tab-btn-board">
+    <div class="wrap">
+
+      <div class="city-bar">
+        <span class="city-bar-label"><svg class="ic" aria-hidden="true"><use href="#i-pin"></use></svg>选择市州</span>
+        <div class="city-chips" id="cityChips" role="group" aria-label="甘肃省 14 个市州"></div>
+      </div>
+
+      <section class="hero" id="heroCard" aria-label="当前城市实况">
+        <div class="hero-main">
+          <div class="hero-top">
+            <span class="region-pill" id="heroRegion">陇中</span>
+            <span class="hero-update">更新于 12-29 05:30 · 数据快照</span>
+          </div>
+          <div class="hero-city-line">
+            <h1 id="heroCity">兰州</h1>
+            <span class="hero-cond" id="heroCond">晴转多云</span>
+          </div>
+          <div class="hero-temp-line">
+            <span class="hero-temp" id="heroTemp">1<span class="deg">°</span></span>
+            <div class="hero-range">
+              <span class="hero-hi">最高 <b id="heroHi">1°</b></span>
+              <span class="hero-lo">最低 <b id="heroLo">-9°</b></span>
+              <span class="hero-diff">昼夜温差 <b id="heroDiff">10℃</b></span>
+            </div>
+          </div>
+          <div class="hero-facts" id="heroFacts"></div>
+        </div>
+
+        <div class="hero-side">
+          <div class="hero-icon" id="heroIcon" aria-hidden="true"></div>
+          <div class="hero-advice">
+            <h2>今日出行提示</h2>
+            <ul id="heroAdvice"></ul>
+          </div>
+        </div>
+      </section>
+
+      <div class="alert-ribbon" id="alertRibbon" hidden></div>
+
+      <div class="grid-board">
+        <section class="card forecast-card">
+          <div class="card-head">
+            <div>
+              <h2>未来 7 天预报</h2>
+              <p class="card-sub" id="forecastSub">12 月 29 日 — 1 月 4 日 · 跨年预报</p>
+            </div>
+            <span class="hint-scroll">左右滑动查看 →</span>
+          </div>
+          <div class="table-scroll" tabindex="0" aria-label="未来 7 天预报表格，可横向滚动">
+            <table class="forecast-table" id="forecastTable">
+              <thead>
+                <tr>
+                  <th scope="col">日期</th>
+                  <th scope="col">天气</th>
+                  <th scope="col">最高</th>
+                  <th scope="col">最低</th>
+                  <th scope="col">温差</th>
+                  <th scope="col">风力</th>
+                  <th scope="col">湿度</th>
+                  <th scope="col">AQI</th>
+                </tr>
+              </thead>
+              <tbody id="forecastBody"></tbody>
+            </table>
+          </div>
+          <div class="legend-row">
+            <span><i class="dot dot-hi"></i>最高气温</span>
+            <span><i class="dot dot-lo"></i>最低气温</span>
+            <span><i class="dot dot-diff"></i>温差幅度</span>
+            <span class="legend-note">数据来源：甘肃省气象台 / 中国天气网公开发布（本地快照）</span>
+          </div>
+        </section>
+
+        <aside class="card today-card">
+          <div class="card-head">
+            <div>
+              <h2>今日生活提示</h2>
+              <p class="card-sub">按气温、降水与风力规则自动生成</p>
+            </div>
+          </div>
+          <ul class="life-list" id="lifeList"></ul>
+          <div class="today-foot">
+            <span class="foot-label">气候特征</span>
+            <p id="cityClimate">河谷盆地，寒潮降温快，干燥少雪</p>
+          </div>
+        </aside>
+      </div>
+
+      <section class="region-section">
+        <div class="section-head">
+          <div>
+            <h2>五大区域气候速览</h2>
+            <p>甘肃地形狭长，东西跨度大，12 月气候差异显著；点击区域可查看对应市州。</p>
+          </div>
+        </div>
+        <div class="region-grid" id="regionGrid"></div>
+      </section>
+
+    </div>
+  </section>
+
+  <!-- ============ 2. 智能问答 ============ -->
+  <section class="panel" id="tab-chat" role="tabpanel" aria-labelledby="tab-btn-chat" hidden>
+    <div class="wrap">
+      <div class="chat-layout">
+        <section class="card chat-card" aria-label="智能问答对话">
+          <div class="chat-head">
+            <div class="chat-title">
+              <span class="bot-avatar" aria-hidden="true"><svg viewBox="0 0 32 32"><use href="#i-logo"></use></svg></span>
+              <div>
+                <h2>智能问答助手</h2>
+                <p class="card-sub"><span id="chatCity">当前城市：兰州</span> · 7 类意图 · 检索增强 · 来源可查</p>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="chatClear" type="button">清空对话</button>
+          </div>
+
+          <div class="chat-log" id="chatLog" aria-live="polite" aria-atomic="false"></div>
+
+          <div class="quick-asks" id="quickAsks" aria-label="推荐问题">
+            <button type="button" class="quick-chip" data-q="今天兰州多冷">今天兰州多冷</button>
+            <button type="button" class="quick-chip" data-q="未来几天会下雪吗">未来几天会下雪吗</button>
+            <button type="button" class="quick-chip" data-q="12月31日开车去庆阳安全吗">12月31日开车去庆阳安全吗</button>
+            <button type="button" class="quick-chip" data-q="穿什么合适">穿什么合适</button>
+            <button type="button" class="quick-chip" data-q="大棚要不要加固">大棚要不要加固</button>
+            <button type="button" class="quick-chip" data-q="现在有什么预警">现在有什么预警</button>
+            <button type="button" class="quick-chip" data-q="下周三几点下雨">下周三几点下雨</button>
+          </div>
+
+          <form class="chat-form" id="chatForm" autocomplete="off">
+            <label class="sr-only" for="chatInput">输入你的天气问题</label>
+            <input id="chatInput" type="text" placeholder="例如：12月31日开车去庆阳" maxlength="120">
+            <button type="submit" class="btn btn-primary" id="chatSend">
+              <svg class="ic" aria-hidden="true"><use href="#i-send"></use></svg>发送
+            </button>
+          </form>
+          <p class="chat-disclaimer">回答仅依据本地预报快照生成，不编造逐小时数据；出行决策请以交管与气象部门最新发布为准。</p>
+        </section>
+
+        <aside class="card trace-card" aria-label="本轮推理链路">
+          <div class="card-head">
+            <div>
+              <h2>推理链路</h2>
+              <p class="card-sub">意图 → 槽位 → 检索 → 提示词 → 校验</p>
+            </div>
+          </div>
+          <div id="tracePanel" class="trace-panel">
+            <div class="trace-empty">
+              <p class="trace-empty-icon" aria-hidden="true">⌁</p>
+              <p>提出一个问题后，这里会展示系统如何识别意图、检索预报片段、组装五段式提示词，并对回答中的温度做白名单校验。</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. 提示词设计器 ============ -->
+  <section class="panel" id="tab-prompt" role="tabpanel" aria-labelledby="tab-btn-prompt" hidden>
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2>五段式提示词设计器</h2>
+          <p>按「角色 — 上下文 — 约束 — 少样本 — 输出格式」组装提示词，槽位实时注入真实预报片段，约束段优先级最高。</p>
+        </div>
+      </div>
+
+      <div class="prompt-layout">
+        <section class="card form-card">
+          <h2 class="card-title">槽位配置</h2>
+
+          <div class="field">
+            <label for="pIdentity">用户身份</label>
+            <select id="pIdentity">
+              <option value="普通居民">普通居民</option>
+              <option value="自驾出行人员" selected>自驾出行人员</option>
+              <option value="农户 / 设施农业经营者">农户 / 设施农业经营者</option>
+              <option value="老年人">老年人</option>
+              <option value="学生">学生</option>
+              <option value="快递 / 外卖配送员">快递 / 外卖配送员</option>
+            </select>
+            <span class="field-hint">决定建议的侧重点：例如农户关注棚室，司机关注路面结冰。</span>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="pCity">城市</label>
+              <select id="pCity"></select>
+            </div>
+            <div class="field">
+              <label for="pDate">日期</label>
+              <select id="pDate"></select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="pUnit">温度单位</label>
+              <select id="pUnit">
+                <option value="℃" selected>摄氏度 ℃</option>
+                <option value="℉">华氏度 ℉</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pStyle">输出风格</label>
+              <select id="pStyle">
+                <option value="分条建议式" selected>分条建议式</option>
+                <option value="简洁播报式">简洁播报式</option>
+                <option value="口语化对话式">口语化对话式</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pConcern">用户关注点</label>
+            <input id="pConcern" type="text" list="concernList" value="路况安全" maxlength="40">
+            <datalist id="concernList">
+              <option value="路况安全"></option>
+              <option value="穿衣与出行"></option>
+              <option value="降雪与积雪"></option>
+              <option value="设施农业防寒"></option>
+              <option value="大风与横风"></option>
+              <option value="健康与取暖安全"></option>
+            </datalist>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" id="promptGenerate" type="button">生成提示词</button>
+            <button class="btn btn-ghost" id="promptCopy" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg>复制全文
+            </button>
+          </div>
+          <button class="link-btn" id="promptToChat" type="button">用这套配置去问答 →</button>
+        </section>
+
+        <section class="card output-card" aria-live="polite">
+          <div class="output-head">
+            <div>
+              <h2 class="card-title">提示词预览</h2>
+              <p class="card-sub">五段齐全 · 变量已替换为实际预报数据</p>
+            </div>
+            <div class="prompt-metrics">
+              <span id="promptChars">0 字</span>
+              <span id="promptSlots">5 段</span>
+            </div>
+          </div>
+          <div class="prompt-sections" id="promptSections"></div>
+          <details class="raw-details">
+            <summary>查看纯文本（可直接粘贴到大模型）</summary>
+            <pre id="promptRaw" class="prompt-raw"></pre>
+          </details>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. 预警信息 ============ -->
+  <section class="panel" id="tab-alerts" role="tabpanel" aria-labelledby="tab-btn-alerts" hidden>
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2>预警聚合与历史过程</h2>
+          <p>汇总甘肃省气象台、甘肃省农业农村厅公开发布的寒潮、暴雪、道路结冰、大风与设施农业预警。</p>
+        </div>
+      </div>
+
+      <div class="alert-toolbar">
+        <div class="filter-chips" id="alertFilters" role="group" aria-label="预警筛选">
+          <button type="button" class="filter-chip is-active" data-filter="all">全部预警</button>
+          <button type="button" class="filter-chip" data-filter="city">仅当前城市</button>
+          <button type="button" class="filter-chip" data-filter="agri">农业气象</button>
+        </div>
+        <span class="alert-count" id="alertCount"></span>
+      </div>
+
+      <div class="alert-grid" id="alertList"></div>
+
+      <section class="card history-card">
+        <div class="card-head">
+          <div>
+            <h2>历史天气过程</h2>
+            <p class="card-sub">2026 年 12 月甘肃省已发生的降雪、寒潮与应对过程</p>
+          </div>
+        </div>
+        <ol class="timeline" id="historyList"></ol>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ 5. 功能测试 ============ -->
+  <section class="panel" id="tab-tests" role="tabpanel" aria-labelledby="tab-btn-tests" hidden>
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2>功能测试</h2>
+          <p>对应课程设计表 3 的 10 项用例，点击「重新运行」将在当前浏览器内实时执行引擎、渲染与响应式检查。</p>
+        </div>
+        <button class="btn btn-primary" id="runTests" type="button">重新运行全部用例</button>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <span class="stat-label">通过用例</span>
+          <strong class="stat-value" id="testPass">—</strong>
+          <span class="stat-sub" id="testTotal">共 10 项</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">通过率</span>
+          <strong class="stat-value" id="testRate">—</strong>
+          <span class="stat-sub">目标 100%</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">执行耗时</span>
+          <strong class="stat-value" id="testCost">—</strong>
+          <span class="stat-sub">本地规则引擎</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">当前视口</span>
+          <strong class="stat-value" id="testViewport">—</strong>
+          <span class="stat-sub" id="testOverflow">横向溢出检查</span>
+        </div>
+      </div>
+
+      <section class="card test-card">
+        <div class="table-scroll" tabindex="0" aria-label="测试用例表，可横向滚动">
+          <table class="test-table" id="testTable">
+            <thead>
+              <tr>
+                <th scope="col">编号</th>
+                <th scope="col">测试项</th>
+                <th scope="col">输入 / 操作</th>
+                <th scope="col">预期结果</th>
+                <th scope="col">结果</th>
+                <th scope="col">耗时</th>
+              </tr>
+            </thead>
+            <tbody id="testBody"></tbody>
+          </table>
+        </div>
+        <p class="test-note" id="testNote"></p>
+      </section>
+
+      <section class="card extra-card">
+        <h2 class="card-title">附加数据校验</h2>
+        <ul class="check-list" id="extraChecks"></ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ 6. 设计与记录 ============ -->
+  <section class="panel" id="tab-docs" role="tabpanel" aria-labelledby="tab-btn-docs" hidden>
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2>系统设计与开发记录</h2>
+          <p>四层架构、五段式提示词的四轮迭代、AI 辅助开发过程与已知局限，均与课程设计文档保持一致。</p>
+        </div>
+      </div>
+
+      <section class="card arch-card">
+        <h2 class="card-title">系统总体架构</h2>
+        <div class="arch">
+          <div class="arch-layer arch-view">
+            <span class="arch-tag">展现层</span>
+            <div class="arch-items">
+              <span>预报看板</span><span>智能问答</span><span>提示词设计器</span><span>预警推送</span>
+            </div>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">↓</div>
+          <div class="arch-layer arch-app">
+            <span class="arch-tag">应用层</span>
+            <div class="arch-items">
+              <span>意图识别</span><em>→</em><span>槽位填充</span><em>→</em><span>提示词编排</span><em>→</em><span>检索增强</span><em>→</em><span>输出校验</span>
+            </div>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">↓</div>
+          <div class="arch-layer arch-cap">
+            <span class="arch-tag">能力层</span>
+            <div class="arch-items">
+              <span>大模型 API</span><span>预报数据 API</span><span>规则知识库</span>
+            </div>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">↓</div>
+          <div class="arch-layer arch-data">
+            <span class="arch-tag">数据层</span>
+            <div class="arch-items">
+              <span>城市预报快照</span><span>历史过程</span><span>气候常值</span><span>对话日志</span>
+            </div>
+          </div>
+        </div>
+        <div class="flow-line" aria-label="请求流向">
+          <span>用户输入</span><i>→</i><span>意图与槽位</span><i>→</i><span>检索预报片段</span><i>→</i><span>组装提示词</span><i>→</i><span>模型生成</span><i>→</i><span>数值校验</span><i>→</i><span>带引用回答</span>
+        </div>
+      </section>
+
+      <section class="card version-card">
+        <div class="card-head">
+          <div>
+            <h2>提示词四轮迭代</h2>
+            <p class="card-sub">V1 直接提问 → V2 角色设定 → V3 检索增强 → V4 五段式强约束</p>
+          </div>
+        </div>
+        <div class="version-track" id="versionTrack"></div>
+      </section>
+
+      <section class="card devlog-card">
+        <div class="card-head">
+          <div>
+            <h2>AI 辅助开发过程记录</h2>
+            <p class="card-sub">AI 负责骨架与文本产出，人工负责场景判断、数据一致性与边界条件</p>
+          </div>
+        </div>
+        <div class="table-scroll" tabindex="0" aria-label="AI 辅助开发过程记录表，可横向滚动">
+          <table class="devlog-table">
+            <thead>
+              <tr>
+                <th scope="col">阶段</th>
+                <th scope="col">任务描述</th>
+                <th scope="col">关键提示词（摘要）</th>
+                <th scope="col">AI 输出要点</th>
+                <th scope="col">人工判断与修改</th>
+              </tr>
+            </thead>
+            <tbody id="devlogBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="notes-grid" id="notesGrid"></section>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <strong>陇原天气通</strong>
+      <p>《基于大语言模型的甘肃 12 月天气智能问答与出行建议系统设计与实现》课程设计演示系统。</p>
+    </div>
+    <div class="footer-meta">
+      <span>数据快照：2026-12-29 05:30</span>
+      <span>数据来源：甘肃省气象台 / 中国天气网 / 甘肃省农业农村厅公开发布</span>
+      <span>本页面为离线演示，不构成实时气象预报服务。</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
